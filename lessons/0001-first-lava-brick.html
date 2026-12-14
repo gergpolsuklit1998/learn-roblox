@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 1: บล็อกลาวาแรกของคุณ</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 1 · ประมาณ 30 นาที · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>บล็อกลาวาแรกของคุณ: เหยียบแล้วตาย</h1>
+<p>จบบทนี้คุณจะมีฉากที่ <strong>เกมตอบสนองต่อผู้เล่น</strong> ซึ่งเป็นหัวใจของเกมแนว obby (ด่านกระโดดข้ามสิ่งกีดขวาง) และเป็นแพตเทิร์นที่จะได้ใช้ต่อกับเหรียญ ประตู และ checkpoint</p>
+
+<h2>โมเดลในหัว</h2>
+<p>คนเขียนโปรแกรมมักหา <code>main()</code> แต่ใน Roblox เกมคือ <strong>ต้นไม้ของ object</strong> (ดูได้ใน Explorer) ส่วนโค้ดของคุณคือ <strong>ตัวรอฟัง event</strong> ของ object เหล่านั้น คล้าย <code>addEventListener</code> ในเว็บ</p>
+
+<h2>เตรียมตัว (ครั้งเดียว)</h2>
+<p>บน Windows หรือ Mac ให้ติดตั้ง Roblox Studio ตาม <a href="https://create.roblox.com/docs/tutorials/curriculums/studio/install-studio">คู่มือทางการ</a> (RAM ขั้นต่ำ 3 GB แนะนำ 8 GB) แล้วล็อกอิน จากนั้นเปิดงานใหม่ด้วยเทมเพลต <strong>Baseplate</strong></p>
+
+<h2>ลงมือ</h2>
+<ol>
+<li>แท็บ <strong>Home</strong> กดปุ่ม <strong>Part</strong> จะมีก้อนโผล่ในโลก</li>
+<li>ใน <strong>Explorer</strong> (ด้านขวา) เปลี่ยนชื่อก้อนนั้นเป็น <code>Lava</code></li>
+<li>ใน <strong>Properties</strong> ติ๊ก <code>Anchored</code>, ตั้ง <code>Size</code> เป็น <code>8, 1, 8</code> และ <code>Color</code> เป็นสีแดง แล้วลากให้วางบนพื้น ห่างจากจุดเกิดเล็กน้อย</li>
+<li>ใน Explorer ชี้ที่ <strong>ServerScriptService</strong> กด <strong>+</strong> เลือก <strong>Script</strong></li>
+<li>ดับเบิลคลิก Script แล้ว<strong>พิมพ์เอง</strong> (อย่าก๊อป จะจำได้ดีกว่า)</li>
+</ol>
+<pre><code>local lava = workspace:WaitForChild("Lava")
+
+lava.Touched:Connect(function(otherPart)
+	local humanoid = otherPart.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Health = 0
+	end
+end)</code></pre>
+<ol start="6">
+<li>กด <code>F5</code> แล้วเดินไปเหยียบ ตัวละครควรตายและเกิดใหม่</li>
+<li>กด <code>Shift+F5</code> เพื่อหยุด</li>
+</ol>
+
+<h2>โค้ดทำอะไร</h2>
+<ul>
+<li><code>Touched</code> ส่ง part ที่มาชนเข้ามา อาจเป็นเท้า แขน หรือก้อนอะไรก็ได้</li>
+<li><code>otherPart.Parent</code> ของชิ้นส่วนร่างกายคือโมเดลตัวละคร เราจึงหา <code>Humanoid</code> ในนั้น ถ้าไม่เจอแปลว่าไม่ใช่ตัวละคร</li>
+<li><code>Lava</code> ตรึงอยู่ได้ เพราะ <code>Touched</code> ต้องการแค่ให้อย่างน้อยหนึ่งฝั่งไม่ Anchored ซึ่งคือตัวละคร</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/reference/engine/classes/BasePart">BasePart reference</a> · <a href="https://create.roblox.com/docs/scripting/locations">Script locations</a> · <a href="https://create.roblox.com/docs/studio/testing-modes">Testing modes</a></cite>
+
+<div class="box"><strong>ไม่ตาย?</strong> เช็กตามลำดับ: ชื่อ part สะกด <code>Lava</code> ตรงกันไหม, Script อยู่ใน ServerScriptService ไหม, หน้าต่าง Output มีข้อความสีแดงไหม</div>
+
+<h2>ท้าทาย: แผ่นเร่งความเร็ว</h2>
+<p>โดยไม่ดูโค้ดข้างบน สร้าง part สีเขียวชื่อ <code>Boost</code> ที่เหยียบแล้ววิ่งเร็วขึ้นสองเท่า คำใบ้เดียว: <code>Humanoid</code> มี property <code>WalkSpeed</code> ค่าเริ่มต้น 16</p>
+<details><summary>ดูเฉลยหลังจากลองแล้ว</summary>
+<pre><code>local boost = workspace:WaitForChild("Boost")
+
+boost.Touched:Connect(function(otherPart)
+	local humanoid = otherPart.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = 32
+	end
+end)</code></pre>
+</details>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="1">
+<p>Script ฝั่ง server ควรวางไว้ใน service ไหน</p>
+<button>ReplicatedStorage</button><button>ServerScriptService</button><button>StarterPlayerScripts</button>
+<p class="why">Script ใน ServerScriptService รันบน server ผู้เล่นทุกคนจึงได้ผลตามกติกาเดียวกัน</p>
+</div>
+<div class="quiz" data-answer="0">
+<p>ตัวละครเหยียบลาวา <code>otherPart.Parent</code> คืออะไร</p>
+<button>Model</button><button>Player</button><button>Humanoid</button>
+<p class="why">คือ Model ของตัวละคร ซึ่งมี Humanoid เป็นลูกอยู่ข้างใน</p>
+</div>
+<div class="quiz" data-answer="2">
+<p>part ที่กระเด็นระหว่าง playtest จะเป็นอย่างไรหลังกด Shift+F5</p>
+<button>อยู่ที่ใหม่</button><button>หายไปเลย</button><button>กลับที่เดิม</button>
+<p class="why">หยุด playtest แล้วทุกอย่างกลับสภาพก่อนเล่น ดังนั้นอย่าแก้งานตอนที่ยังเล่นอยู่</p>
+</div>
+
+<h2>อ่านต่อ</h2>
+<p><a href="https://create.roblox.com/docs/tutorials/curriculums/studio">Studio curriculum บน Creator Hub</a> โดยเฉพาะบท Explore Studio UI</p>
+<div class="box">มีตรงไหนงง ติดขัด หรือหน้าจอไม่ตรงกับที่เขียน ถาม Claude ได้เลย ส่งข้อความ error จาก Output หรือภาพหน้าจอมาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

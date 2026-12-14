@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet: Studio และ Luau</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">Reference · <a href="../lessons/0001-first-lava-brick.html">บทที่ 1</a> · <a href="roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>Cheat sheet: Studio และ Luau</h1>
+
+<h2>คำศัพท์</h2>
+<table>
+<tr><th>คำ</th><th>ความหมาย</th></tr>
+<tr><td>Explorer</td><td>ต้นไม้ของ object และ service ทั้งหมดในเกม</td></tr>
+<tr><td>Properties</td><td>ค่าของ object ที่เลือกอยู่</td></tr>
+<tr><td>Workspace</td><td>สิ่งที่อยู่ในโลก 3D</td></tr>
+<tr><td>Part</td><td>ก้อนวัตถุพื้นฐาน</td></tr>
+<tr><td>Anchored</td><td>ตรึงไว้กับที่ ไม่ร่วงตามแรงโน้มถ่วง</td></tr>
+<tr><td>Humanoid</td><td>object ในตัวละครที่เก็บ Health, WalkSpeed</td></tr>
+<tr><td>Playtest</td><td>ลองเล่นเกมใน Studio</td></tr>
+</table>
+
+<h2>ปุ่มลัด</h2>
+<table>
+<tr><td><code>F5</code></td><td>เริ่ม playtest</td></tr>
+<tr><td><code>Shift+F5</code></td><td>หยุด (ทุกอย่างกลับสภาพก่อนเล่น)</td></tr>
+</table>
+<cite><a href="https://create.roblox.com/docs/studio/testing-modes">Studio testing modes</a></cite>
+
+<h2>Script วางที่ไหน</h2>
+<table>
+<tr><th>ชนิด</th><th>รันที่</th><th>วางใน</th></tr>
+<tr><td>Script</td><td>server (ค่าเริ่มต้น)</td><td>ServerScriptService</td></tr>
+<tr><td>LocalScript</td><td>client (เครื่องผู้เล่น)</td><td>StarterPlayerScripts, StarterGui ฯลฯ</td></tr>
+<tr><td>ModuleScript</td><td>ฝั่งที่เรียกใช้</td><td>ReplicatedStorage (โค้ดใช้ร่วม)</td></tr>
+</table>
+<cite><a href="https://create.roblox.com/docs/scripting/locations">Script locations</a></cite>
+
+<h2>Luau สำหรับคนเขียนโปรแกรมเป็น</h2>
+<pre><code>-- comment บรรทัดเดียว   --[[ หลายบรรทัด ]]
+local items = { "a", "b" }      -- array เริ่มที่ items[1]
+local prices = { a = 10 }       -- table ใช้เป็น dictionary ด้วย
+for key, value in prices do
+	print(key, value)
+end</code></pre>
+<p>มี <code>nil</code> (นับเป็น false), dynamic type โดยค่าเริ่มต้น และใส่ type เพิ่มได้ ควรประกาศด้วย <code>local</code> เสมอ</p>
+<cite><a href="https://create.roblox.com/docs/luau">Luau docs</a></cite>
+
+<h2>แพตเทิร์น: โดนแล้วเกิดอะไร</h2>
+<pre><code>local part = workspace:WaitForChild("ชื่อPart")
+
+part.Touched:Connect(function(otherPart)
+	local humanoid = otherPart.Parent:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		-- ทำอะไรกับตัวละคร
+	end
+end)</code></pre>
+<cite><a href="https://create.roblox.com/docs/reference/engine/classes/BasePart">BasePart reference</a></cite>
+</main></body>
+</html>

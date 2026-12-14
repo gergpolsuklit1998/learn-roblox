@@ -1,0 +1,29 @@
+:root { --ink:#1d1d1f; --paper:#fdfcf8; --muted:#66645e; --rule:#d9d5c9; --accent:#a3341f; --code:#f2efe6; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e9e6df; --paper:#171614; --muted:#a39f95; --rule:#3a3732; --accent:#ff8f75; --code:#23211e; }
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); line-height:1.75;
+  font-family: "Noto Sans Thai", "Leelawadee UI", Thonburi, system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
+h1 { font-size: 1.9rem; line-height: 1.35; margin: .2rem 0 1rem; }
+h2 { font-size: 1.2rem; margin-top: 2.5rem; border-bottom: 1px solid var(--rule); padding-bottom: .3rem; }
+a { color: var(--accent); }
+.kicker, .note, cite { color: var(--muted); font-size: .9rem; font-style: normal; }
+code, pre { font-family: ui-monospace, Consolas, Menlo, monospace; font-size: .9em; background: var(--code); border-radius: 4px; }
+code { padding: .05em .3em; }
+pre { padding: 1rem; overflow-x: auto; line-height: 1.55; }
+pre code { padding: 0; background: none; }
+table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; font-size: .93rem; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+li { margin: .35rem 0; }
+.box { border-left: 3px solid var(--accent); padding: .2rem 0 .2rem 1rem; margin: 1.5rem 0; }
+details { margin: 1rem 0; } summary { cursor: pointer; color: var(--accent); }
+.quiz { margin: 1.5rem 0; }
+.quiz p { margin: 0 0 .5rem; font-weight: 600; }
+.quiz button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: .4rem .9rem; margin: 0 .5rem .5rem 0; cursor: pointer; }
+.quiz button.right { border-color: #2e8b57; background: #2e8b5733; }
+.quiz button.wrong { border-color: var(--accent); background: #c0392b26; }
+.quiz .why { display: none; font-weight: 400; }
+.quiz.done .why { display: block; }
+@media print { main { padding: 0; } details > * { display: block; } .quiz button { border-color: #999; } }
