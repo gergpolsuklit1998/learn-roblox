@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3: Checkpoint และเส้นชัย</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 3 · ประมาณ 30 นาที · <a href="0002-coins-leaderboard.html">บทที่ 2</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>Checkpoint และเส้นชัย: ด่านที่เล่นจบรอบได้</h1>
+<p>จบบทนี้คุณจะมี <strong>เกมเล็กที่เล่นจบได้จริง</strong>: ผ่าน checkpoint ตามลำดับ ตายแล้วเกิดที่จุดล่าสุด ถึงเส้นชัยได้แต้ม <code>Wins</code> แล้ววนกลับไปเริ่มใหม่</p>
+
+<h2>โมเดลในหัว</h2>
+<p><code>Player</code> มี property ชื่อ <code>RespawnLocation</code> ชี้ว่าคนนี้จะเกิดที่ <code>SpawnLocation</code> ไหน เราแค่ <strong>เปลี่ยนตัวชี้</strong> เมื่อเขาถึงจุดใหม่ ส่วนความคืบหน้าเก็บเป็นตัวเลข <code>Stage</code> ของแต่ละคน</p>
+
+<h2>เตรียมฉาก</h2>
+<ol>
+<li>เช็กว่าใน Workspace มี <code>SpawnLocation</code> (มากับเทมเพลต Baseplate) นี่คือจุดเริ่ม</li>
+<li>ใน Workspace สร้าง <strong>Folder</strong> ชื่อ <code>Checkpoints</code></li>
+<li>ชี้ที่ Folder นั้น กด <strong>+</strong> เลือก <strong>SpawnLocation</strong> สร้าง 3 อัน ตั้งชื่อ <code>1</code>, <code>2</code>, <code>3</code> ติ๊ก <code>Anchored</code> และวางเรียงตามทาง (ปล่อย <code>Neutral</code> และ <code>Enabled</code> ติ๊กไว้)</li>
+<li>สร้าง Part สีทองชื่อ <code>Finish</code> ติ๊ก <code>Anchored</code> วางท้ายด่าน</li>
+<li>วาง <code>Lava</code> หรือช่องว่างให้กระโดดคั่นระหว่างจุด</li>
+</ol>
+
+<h2>ส่วนที่ 1: เพิ่มช่องคะแนน</h2>
+<p>เปิด Script <code>Leaderboard</code> จากบทที่ 2 แล้วเพิ่มบรรทัดเหล่านี้ก่อน <code>end)</code></p>
+<pre><code>	local stage = Instance.new("IntValue")
+	stage.Name = "Stage"
+	stage.Parent = leaderstats
+
+	local wins = Instance.new("IntValue")
+	wins.Name = "Wins"
+	wins.Parent = leaderstats</code></pre>
+
+<h2>ส่วนที่ 2: Script ใหม่ชื่อ Checkpoints</h2>
+<p>สร้างใน ServerScriptService</p>
+<pre><code>local Players = game:GetService("Players")
+local start = workspace:WaitForChild("SpawnLocation")
+local checkpoints = workspace:WaitForChild("Checkpoints")
+local finish = workspace:WaitForChild("Finish")
+
+Players.PlayerAdded:Connect(function(player)
+	player.RespawnLocation = start
+end)
+
+for _, checkpoint in checkpoints:GetChildren() do
+	checkpoint.Touched:Connect(function(otherPart)
+		local player = Players:GetPlayerFromCharacter(otherPart.Parent)
+		if not player then return end
+
+		local stage = player.leaderstats.Stage
+		if tonumber(checkpoint.Name) == stage.Value + 1 then
+			stage.Value += 1
+			player.RespawnLocation = checkpoint
+		end
+	end)
+end
+
+finish.Touched:Connect(function(otherPart)
+	local player = Players:GetPlayerFromCharacter(otherPart.Parent)
+	if not player then return end
+
+	local stage = player.leaderstats.Stage
+	if stage.Value ~= #checkpoints:GetChildren() then return end
+
+	stage.Value = 0
+	player.leaderstats.Wins.Value += 1
+	player.RespawnLocation = start
+	player:LoadCharacterAsync()
+end)</code></pre>
+
+<h2>โค้ดทำอะไร</h2>
+<ul>
+<li>ตั้ง <code>RespawnLocation = start</code> ตอนเข้าเกม ไม่อย่างนั้น Roblox จะสุ่มจุดเกิดจาก SpawnLocation ทุกอัน รวมถึง checkpoint</li>
+<li><code>stage.Value + 1</code> บังคับให้ผ่านตามลำดับ ข้ามจุดไม่ได้ และเหยียบจุดเก่าก็ไม่ถอยหลัง</li>
+<li>เส้นชัยเช็กว่าครบทุกจุด (<code>#</code> คือจำนวนสมาชิกใน array) การตั้ง <code>Stage = 0</code> ทันทีทำหน้าที่เป็น debounce ไปในตัว</li>
+<li><code>LoadCharacterAsync()</code> สร้างตัวละครใหม่ จึงกลับไปโผล่ที่จุดเริ่ม</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/reference/engine/classes/Player">Player reference</a> · <a href="https://create.roblox.com/docs/reference/engine/classes/SpawnLocation">SpawnLocation reference</a></cite>
+
+<div class="box"><strong>ไม่ทำงาน?</strong> เช็กตามลำดับ: Output มีข้อความสีแดงไหม (อ่านเลขบรรทัด), ชื่อ checkpoint เป็น <code>1</code> <code>2</code> <code>3</code> และอยู่ใน Folder ไหม, เพิ่ม <code>Stage</code> กับ <code>Wins</code> ใน <code>Leaderboard</code> แล้วหรือยัง</div>
+
+<h2>ท้าทาย: ลาวาหลายจุด</h2>
+<p>ตอนนี้ลาวาทำงานแค่ก้อนเดียว ย้ายลาวาทุกก้อนเข้า Folder ชื่อ <code>Lavas</code> แล้วแก้ Script ให้ใช้ได้กับทุกก้อน ใช้แพตเทิร์นจากเหรียญในบทที่ 2</p>
+<details><summary>ดูเฉลยหลังจากลองแล้ว</summary>
+<pre><code>local lavas = workspace:WaitForChild("Lavas")
+
+for _, lava in lavas:GetChildren() do
+	lava.Touched:Connect(function(otherPart)
+		local humanoid = otherPart.Parent:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.Health = 0
+		end
+	end)
+end</code></pre>
+</details>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="1">
+<p>อะไรกำหนดว่าผู้เล่นคนหนึ่งจะเกิดที่ไหน</p>
+<button>Humanoid.Health</button><button>Player.RespawnLocation</button><button>ชื่อของ Folder</button>
+<p class="why">เป็น property ของ Player จึงต่างกันได้ในแต่ละคน</p>
+</div>
+<div class="quiz" data-answer="0">
+<p>อยู่ Stage 1 แล้วเหยียบจุด 3 จะเกิดอะไร</p>
+<button>ไม่มีอะไร</button><button>Stage เป็น 3</button><button>Stage เป็น 2</button>
+<p class="why">นับเฉพาะจุดที่เลขเท่ากับ Stage + 1</p>
+</div>
+
+<div class="box">เล่นจบรอบได้แล้ว ลองชวนคนใกล้ตัวมาเล่นแล้วดูว่าเขาติดตรงไหน มีตรงไหนงง ถาม Claude ได้เลย</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
