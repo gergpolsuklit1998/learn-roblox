@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2: เก็บเหรียญและกระดานคะแนน</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 2 · ประมาณ 30 นาที · <a href="0001-first-lava-brick.html">บทที่ 1</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>เก็บเหรียญ แล้วขึ้นกระดานคะแนน</h1>
+<p>จบบทนี้ผู้เล่นจะ <strong>มีเป้าหมาย</strong>: เดินเก็บเหรียญ เห็นแต้มขึ้นที่มุมจอ และเหรียญเกิดใหม่ให้เก็บซ้ำ</p>
+
+<h2>โมเดลในหัว</h2>
+<p>แต้มเป็นข้อมูล <strong>ของผู้เล่นแต่ละคน</strong> จึงเก็บไว้ใต้ object <code>Player</code> (คนละตัวกับ Model ตัวละครในบทที่ 1 ซึ่งถูกสร้างใหม่ทุกครั้งที่เกิด) และให้ <strong>server</strong> เป็นคนแก้แต้ม ค่าที่ client แก้เองจะไม่ส่งกลับไปที่ server</p>
+
+<h2>ส่วนที่ 1: กระดานคะแนน</h2>
+<p>สร้าง <strong>Script</strong> ใน ServerScriptService เปลี่ยนชื่อเป็น <code>Leaderboard</code> แล้วพิมพ์:</p>
+<pre><code>local Players = game:GetService("Players")
+
+Players.PlayerAdded:Connect(function(player)
+	local leaderstats = Instance.new("Folder")
+	leaderstats.Name = "leaderstats"
+	leaderstats.Parent = player
+
+	local coins = Instance.new("IntValue")
+	coins.Name = "Coins"
+	coins.Parent = leaderstats
+end)</code></pre>
+<p>ชื่อ <code>leaderstats</code> ต้อง <strong>ตัวเล็กทั้งหมด</strong> Roblox ถึงจะแสดงบนกระดานให้ กด <code>F5</code> จะเห็น <code>Coins 0</code> มุมขวาบน แล้วกด <code>Shift+F5</code></p>
+
+<h2>ส่วนที่ 2: เหรียญ</h2>
+<ol>
+<li>ใน Explorer ชี้ที่ <strong>Workspace</strong> กด <strong>+</strong> เลือก <strong>Folder</strong> ตั้งชื่อ <code>Coins</code></li>
+<li>สร้าง <strong>Part</strong> สีเหลือง ตั้ง <code>Size</code> เป็น <code>2, 2, 2</code> ติ๊ก <code>Anchored</code> เอาติ๊ก <code>CanCollide</code> ออก (เดินทะลุได้) แล้วลากเข้าไปใน Folder <code>Coins</code></li>
+<li>กด <code>Ctrl+D</code> (Mac: <code>Cmd+D</code>) ทำสำเนาสัก 5 อัน แล้วลากแยกกันให้เดินถึง</li>
+<li>สร้าง Script อีกอันใน ServerScriptService ชื่อ <code>CoinPickup</code></li>
+</ol>
+<pre><code>local Players = game:GetService("Players")
+local coinsFolder = workspace:WaitForChild("Coins")
+
+for _, coin in coinsFolder:GetChildren() do
+	coin.Touched:Connect(function(otherPart)
+		if not coin.CanTouch then return end
+
+		local player = Players:GetPlayerFromCharacter(otherPart.Parent)
+		if not player then return end
+
+		coin.CanTouch = false
+		coin.Transparency = 1
+		player.leaderstats.Coins.Value += 1
+
+		task.wait(3)
+		coin.Transparency = 0
+		coin.CanTouch = true
+	end)
+end</code></pre>
+
+<h2>โค้ดทำอะไร</h2>
+<ul>
+<li><code>for _, coin in coinsFolder:GetChildren()</code> ต่อ event ให้เหรียญทุกอันด้วย Script เดียว จะเพิ่มเหรียญอีกกี่อันก็ไม่ต้องก๊อปโค้ด</li>
+<li><code>GetPlayerFromCharacter</code> แปลง Model ตัวละครเป็น <code>Player</code> ถ้าไม่ใช่ตัวละครของผู้เล่นจะได้ <code>nil</code></li>
+<li><code>CanTouch = false</code> คือ debounce อีกแบบ: ปิดเหรียญก่อน แล้วค่อยบวกแต้ม <code>Touched</code> ที่ยิงตามมาจะถูกบรรทัดแรกกันไว้</li>
+<li><code>task.wait(3)</code> หยุดเฉพาะฟังก์ชันของเหรียญอันนั้น อันอื่นยังเก็บได้ตามปกติ</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/players/leaderboards">Leaderboards</a> · <a href="https://create.roblox.com/docs/reference/engine/classes/Players">Players reference</a> · <a href="https://create.roblox.com/docs/reference/engine/classes/BasePart">BasePart reference</a></cite>
+
+<div class="box"><strong>แต้มไม่ขึ้น?</strong> เช็กตามลำดับ: หน้าต่าง Output มีข้อความสีแดงไหม, สะกด <code>leaderstats</code> และ <code>Coins</code> ตรงกันไหม, เหรียญอยู่ <em>ข้างใน</em> Folder <code>Coins</code> ไหม, ทั้งสอง Script อยู่ใน ServerScriptService ไหม</div>
+<p class="note">แต้มจะหายเมื่อออกจากเกม การบันทึกข้อมูล (DataStore) เป็นเรื่องของบทหลัง</p>
+
+<h2>ท้าทาย: ลาวาริบเหรียญ</h2>
+<p>ทำให้ <code>Lava</code> จากบทที่ 1 รีเซ็ตเหรียญของคนที่เหยียบเป็น 0 ลองเองก่อนดูเฉลย</p>
+<details><summary>ดูเฉลยหลังจากลองแล้ว</summary>
+<pre><code>local Players = game:GetService("Players")
+local lava = workspace:WaitForChild("Lava")
+
+lava.Touched:Connect(function(otherPart)
+	local humanoid = otherPart.Parent:FindFirstChildOfClass("Humanoid")
+	local player = Players:GetPlayerFromCharacter(otherPart.Parent)
+	if humanoid and player then
+		player.leaderstats.Coins.Value = 0
+		humanoid.Health = 0
+	end
+end)</code></pre>
+</details>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="2">
+<p>โฟลเดอร์กระดานคะแนนต้องชื่ออะไร</p>
+<button>Leaderstats</button><button>Leaderboard</button><button>leaderstats</button>
+<p class="why">ต้องเป็น leaderstats ตัวเล็กทั้งหมด และเป็นลูกของ Player</p>
+</div>
+<div class="quiz" data-answer="0">
+<p><code>GetPlayerFromCharacter</code> ต้องส่งอะไรเข้าไป</p>
+<button>Model ตัวละคร</button><button>Humanoid</button><button>ชิ้นส่วนเท้า</button>
+<p class="why">ส่ง otherPart.Parent ซึ่งเป็น Model ตัวละคร</p>
+</div>
+<div class="quiz" data-answer="1">
+<p>ทำไมให้ server เป็นคนบวกแต้ม</p>
+<button>เพราะเร็วกว่า</button><button>เพราะค่าที่ server แก้คือค่าจริงที่ทุกคนเห็น</button><button>เพราะ client รันโค้ดไม่ได้</button>
+<p class="why">client รันโค้ดได้ (LocalScript) แต่การแก้ค่าพวกนี้ฝั่ง client จะไม่ไปถึง server</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งข้อความ error จาก Output หรือภาพหน้าจอมาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
