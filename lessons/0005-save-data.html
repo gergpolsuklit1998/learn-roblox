@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5: บันทึกข้อมูลด้วย DataStore</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 5 · ประมาณ 30 นาที · <a href="0004-publish-playtest.html">บทที่ 4</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>ออกเกมแล้วกลับมา แต้มยังอยู่</h1>
+<p>จบบทนี้ <code>Coins</code> และ <code>Wins</code> จะ <strong>ไม่หายเมื่อออกจากเกม</strong> ผู้เล่นจึงมีเหตุผลให้กลับมา</p>
+
+<h2>โมเดลในหัว</h2>
+<p><code>DataStore</code> คือที่เก็บแบบ key–value บน cloud ของ Roblox (คล้าย <code>localStorage</code> แต่อยู่ฝั่ง server) เรา <strong>โหลดตอนเข้า</strong> และ <strong>บันทึกตอนออก</strong> การเรียกผ่านเครือข่ายล้มเหลวได้ จึงต้องครอบด้วย <code>pcall</code> (คล้าย <code>try/catch</code>)</p>
+
+<h2>เปิดสิทธิ์ (ครั้งเดียว)</h2>
+<p>เกมต้อง publish แล้ว จากนั้นใน Studio เปิด <strong>File</strong> › <strong>Experience Settings</strong> › <strong>Security</strong> เปิด <strong>Enable Studio Access to API Services</strong> แล้วกด <strong>Save</strong></p>
+<div class="box"><strong>ระวัง:</strong> Studio ใช้ข้อมูลชุดเดียวกับเกมจริง ตอนนี้ยังไม่มีผู้เล่นจึงทดลองได้ แต่เมื่อมีคนเล่นแล้ว ให้ทดลองในเกมสำเนาแยกต่างหาก</div>
+
+<h2>ลงมือ: Script ใหม่ชื่อ SaveData</h2>
+<p>สร้างใน ServerScriptService และเก็บ Script <code>Leaderboard</code> ไว้เหมือนเดิม</p>
+<pre><code>local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("PlayerData")
+
+local loaded = {}
+local pending = 0
+
+Players.PlayerAdded:Connect(function(player)
+	local leaderstats = player:WaitForChild("leaderstats")
+	local coins = leaderstats:WaitForChild("Coins")
+	local wins = leaderstats:WaitForChild("Wins")
+
+	local ok, data = pcall(function()
+		return store:GetAsync("User_" .. player.UserId)
+	end)
+	if not ok then
+		warn("โหลดข้อมูลไม่สำเร็จ:", data)
+		return
+	end
+
+	if data then
+		coins.Value += data.Coins
+		wins.Value += data.Wins
+	end
+	loaded[player] = true
+end)
+
+local function save(player)
+	if not loaded[player] then return end
+	loaded[player] = nil
+	pending += 1
+
+	local data = {
+		Coins = player.leaderstats.Coins.Value,
+		Wins = player.leaderstats.Wins.Value,
+	}
+	local ok, err = pcall(function()
+		store:UpdateAsync("User_" .. player.UserId, function()
+			return data
+		end)
+	end)
+	if not ok then
+		warn("บันทึกไม่สำเร็จ:", err)
+	end
+	pending -= 1
+end
+
+Players.PlayerRemoving:Connect(save)
+
+game:BindToClose(function()
+	for _, player in Players:GetPlayers() do
+		task.spawn(save, player)
+	end
+	while pending > 0 do
+		task.wait()
+	end
+end)</code></pre>
+
+<h2>โค้ดทำอะไร</h2>
+<ul>
+<li><code>..</code> คือการต่อ string (เหมือน <code>+</code> ใน JavaScript) key ใช้ <code>UserId</code> เพราะผู้เล่นเปลี่ยนชื่อได้</li>
+<li><code>pcall</code> คืนสองค่า: สำเร็จไหม และผลลัพธ์หรือข้อความ error</li>
+<li><code>loaded</code> สำคัญที่สุด: ถ้า <strong>โหลดไม่สำเร็จ ห้ามบันทึก</strong> ไม่อย่างนั้นค่า 0 จะทับข้อมูลเก่า</li>
+<li><code>BindToClose</code> ทำงานตอน server กำลังปิด มีเวลาจำกัด 30 วินาที <code>pending</code> ใช้รอให้บันทึกเสร็จก่อน</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/cloud-services/data-stores">Data stores</a> (ข้อมูล ณ 16 ธ.ค. 2026)</cite>
+<p class="note">โค้ดนี้พอสำหรับเกมเล็กช่วงเริ่มต้น ก่อนขายของจริงต้องเพิ่มการลองใหม่ บันทึกเป็นระยะ และ session locking</p>
+
+<h2>ทดสอบ</h2>
+<ol>
+<li>กด <code>F5</code> เก็บเหรียญ จำตัวเลขไว้ แล้วกด <code>Shift+F5</code></li>
+<li>กด <code>F5</code> อีกครั้ง เลขต้องกลับมาเท่าเดิม</li>
+<li>ผ่านแล้วกด <strong>File</strong> › <strong>Publish</strong></li>
+</ol>
+<div class="box"><strong>ไม่จำ?</strong> ดู Output: ถ้ามีคำว่า <code>StudioAccessToApisNotAllowed</code> แปลว่ายังไม่ได้เปิดสิทธิ์ข้างบน</div>
+
+<h2>ท้าทาย: จำ checkpoint ด้วย</h2>
+<p>ให้ <code>Stage</code> ถูกบันทึก และกลับมาเกิดที่จุดเดิม</p>
+<details><summary>ดูเฉลยหลังจากลองแล้ว</summary>
+<p>เพิ่ม <code>Stage = player.leaderstats.Stage.Value,</code> ในตาราง <code>data</code> แล้วเพิ่มโค้ดนี้ใน <code>if data then</code></p>
+<pre><code>local stage = leaderstats:WaitForChild("Stage")
+stage.Value = data.Stage or 0
+if stage.Value > 0 then
+	player.RespawnLocation = workspace.Checkpoints[tostring(stage.Value)]
+	player:LoadCharacterAsync()
+end</code></pre>
+</details>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="1">
+<p>ถ้าโหลดข้อมูลล้มเหลว ควรทำอย่างไรตอนผู้เล่นออก</p>
+<button>บันทึกค่าปัจจุบัน</button><button>ไม่บันทึก</button><button>บันทึกเป็น 0</button>
+<p class="why">ค่าปัจจุบันไม่ได้ต่อจากข้อมูลเก่า บันทึกไปจะทับของเดิม</p>
+</div>
+<div class="quiz" data-answer="0">
+<p>ทำไมต้องใช้ <code>pcall</code> กับ DataStore</p>
+<button>เพราะการเรียกล้มเหลวได้</button><button>เพื่อให้เร็วขึ้น</button><button>เพื่อให้รันฝั่ง client</button>
+<p class="why">pcall กันไม่ให้ error หยุด Script และบอกว่าสำเร็จหรือไม่</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งข้อความ error จาก Output มาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
