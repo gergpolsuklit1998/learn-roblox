@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 6: ขาย Game Pass ชิ้นแรก</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 6 · ประมาณ 30 นาที · <a href="0005-save-data.html">บทที่ 5</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>ขาย Game Pass ชิ้นแรก: วิ่งเร็วขึ้น</h1>
+<p>จบบทนี้เกมจะมี <strong>แผ่นร้านค้า</strong> เหยียบแล้วมีหน้าต่างซื้อ คนที่เป็นเจ้าของ pass วิ่งเร็วขึ้นทุกครั้งที่เกิด</p>
+
+<h2>โมเดลในหัว</h2>
+<p><code>Pass</code> คือของที่ซื้อ <strong>ครั้งเดียว</strong> Roblox จำให้ว่าใครเป็นเจ้าของ เราไม่ต้องเก็บใน DataStore แค่ <strong>ถาม</strong> ตอนผู้เล่นเข้าเกม แล้ว server ให้สิทธิ์</p>
+
+<h2>สร้าง pass</h2>
+<ol>
+<li>เปิด <a href="https://create.roblox.com/dashboard/creations">Creations</a> เลือกเกมของคุณ (ต้อง publish แล้ว)</li>
+<li>ไปที่ <strong>Monetization</strong> › <strong>Passes</strong> กด <strong>Create pass</strong> ใส่รูป ชื่อ และคำอธิบาย</li>
+<li>เปิดการตั้งค่าการขายของ pass นั้น เปิดขายและตั้งราคา</li>
+<li>กลับมาหน้า Passes ชี้ที่รูป pass กด <strong>⋯</strong> › <strong>Copy Asset ID</strong></li>
+</ol>
+
+<h2>ลงมือ</h2>
+<p>สร้าง Part ชื่อ <code>Shop</code> ติ๊ก <code>Anchored</code> วางใกล้จุดเริ่ม แล้วสร้าง <strong>Script</strong> ชื่อ <code>SpeedPass</code> ใน ServerScriptService เปลี่ยน <code>PASS_ID</code> เป็นเลขของคุณ</p>
+<pre><code>local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local shop = workspace:WaitForChild("Shop")
+
+local PASS_ID = 0 -- ใส่ Asset ID ของคุณ
+local owners = {}
+local prompted = {}
+
+local function applySpeed(player)
+	local character = player.Character
+	if owners[player] and character then
+		character:WaitForChild("Humanoid").WalkSpeed = 24
+	end
+end
+
+Players.PlayerAdded:Connect(function(player)
+	player.CharacterAdded:Connect(function()
+		applySpeed(player)
+	end)
+
+	local ok, info = pcall(function()
+		return MarketplaceService:GetPassOwnershipAsync(player, PASS_ID)
+	end)
+	if ok and info.Owned then
+		owners[player] = true
+		applySpeed(player)
+	end
+end)
+
+shop.Touched:Connect(function(otherPart)
+	local player = Players:GetPlayerFromCharacter(otherPart.Parent)
+	if not player or owners[player] or prompted[player] then return end
+
+	prompted[player] = true
+	MarketplaceService:PromptGamePassPurchase(player, PASS_ID)
+	task.wait(5)
+	prompted[player] = nil
+end)
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+	if purchased and passId == PASS_ID then
+		owners[player] = true
+		applySpeed(player)
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	owners[player] = nil
+	prompted[player] = nil
+end)</code></pre>
+
+<h2>โค้ดทำอะไร</h2>
+<ul>
+<li><code>GetPassOwnershipAsync(...).Owned</code> ถามว่าเป็นเจ้าของจริงไหม</li>
+<li><code>CharacterAdded</code> ตัวละครถูกสร้างใหม่ทุกครั้งที่เกิด ความเร็วจึงต้องตั้งใหม่ทุกครั้ง</li>
+<li><code>PromptGamePassPurchaseFinished</code> ให้สิทธิ์ทันทีหลังซื้อ โดยเช็กทั้ง <code>purchased</code> และ <code>passId</code></li>
+<li><code>prompted</code> คือ debounce กันหน้าต่างซื้อเด้งรัว</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/production/monetization/passes">Passes</a> (ข้อมูล ณ 16 ธ.ค. 2026)</cite>
+
+<h2>ทดสอบ</h2>
+<p>กด <code>F5</code> เหยียบ <code>Shop</code> ควรเห็นหน้าต่างซื้อ <strong>อ่านข้อความในหน้าต่างก่อนกดยืนยัน</strong> ถ้าไม่ได้ระบุว่าเป็นการทดสอบที่ไม่หัก Robux ให้กดยกเลิก การเห็นหน้าต่างขึ้นก็พอยืนยันว่าโค้ดต่อถูก บัญชีเจ้าของเกมอาจเป็นเจ้าของ pass อยู่แล้ว ในกรณีนั้นจะวิ่งเร็วเลยและหน้าต่างไม่ขึ้น</p>
+<div class="box"><strong>ไม่ขึ้น?</strong> เช็ก Output, <code>PASS_ID</code> ถูกไหม, pass เปิดขายแล้วไหม, Part ชื่อ <code>Shop</code> ตรงไหม</div>
+
+<h2>ความคาดหวัง</h2>
+<p>pass จะขายได้เมื่อมีคนเล่น ซึ่งต้องเปิดเกมสาธารณะก่อน (ดู <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a>) และของที่ขายควรทำให้สนุกขึ้น ไม่ใช่บังคับให้ซื้อถึงจะเล่นผ่านได้</p>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="1">
+<p>ของแบบไหนเหมาะกับ pass</p>
+<button>ยาเพิ่มเลือดใช้แล้วหมด</button><button>สิทธิ์วิ่งเร็วถาวร</button><button>เหรียญ 100 อันซื้อซ้ำได้</button>
+<p class="why">pass ซื้อครั้งเดียว ของที่ซื้อซ้ำได้ใช้ developer product</p>
+</div>
+<div class="quiz" data-answer="2">
+<p>ทำไมต้องใช้ <code>CharacterAdded</code></p>
+<button>เพื่อเช็กราคา</button><button>เพื่อบันทึกข้อมูล</button><button>เพราะตัวละครใหม่มีความเร็วค่าเริ่มต้น</button>
+<p class="why">ตายแล้วเกิดใหม่ Humanoid ตัวใหม่จะกลับเป็น 16</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งข้อความ error จาก Output มาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
