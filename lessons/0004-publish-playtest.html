@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4: Publish และชวนคนแรกมาเล่น</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 4 · ประมาณ 30 นาที · <a href="0003-checkpoints-finish.html">บทที่ 3</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>Publish และชวนคนแรกมาเล่น</h1>
+<p>จบบทนี้เกมของคุณจะ <strong>อยู่บน Roblox แบบส่วนตัว</strong> และมีคนอื่นลองเล่นอย่างน้อยหนึ่งคน</p>
+
+<h2>โมเดลในหัว</h2>
+<p><code>Publish</code> คือการอัปโหลดขึ้น cloud ส่วน <strong>ใครเล่นได้</strong> เป็นการตั้งค่าอีกชั้น เกมใหม่เป็นส่วนตัวโดยค่าเริ่มต้น จึง publish ได้โดยยังไม่มีคนแปลกหน้าเข้ามา</p>
+
+<h2>ก่อน publish: เช็ก 5 ข้อ</h2>
+<ul>
+<li>เล่นจบรอบได้จริงตั้งแต่จุดเริ่มถึง <code>Finish</code></li>
+<li>ตายที่แต่ละ checkpoint แล้วเกิดถูกจุด</li>
+<li>เล่นจบแล้ว <strong>รอบสอง</strong> ยังนับ <code>Stage</code> ได้</li>
+<li>ไม่มีข้อความสีแดงใน Output</li>
+<li>ลองผู้เล่น 2 คนด้วย <a href="https://create.roblox.com/docs/studio/testing-modes">Testing modes</a> ว่าแต้มแยกกันจริง</li>
+</ul>
+
+<h2>Publish ครั้งแรก</h2>
+<ol>
+<li>กด <strong>File</strong> › <strong>Publish</strong> จะมีหน้าต่าง <strong>Game details</strong></li>
+<li>ใส่ <strong>Name</strong>, <strong>Genre</strong> และ <strong>Description</strong> (ห้ามใส่ข้อมูลส่วนตัว) icon กับ thumbnail ค่อยทำทีหลังได้</li>
+<li>กด <strong>Save</strong></li>
+</ol>
+<p>หลังจากนี้ เวลาแก้เกมต้อง publish อีกครั้ง คนอื่นถึงจะได้เวอร์ชันใหม่</p>
+
+<h2>ชวนคนทดลองเล่น</h2>
+<p>กด <strong>File</strong> › <strong>Invite early testers</strong> เลือกเพื่อนได้สูงสุด 10 คน ต้องเป็นเพื่อนใน Roblox ที่อายุอยู่ในช่วงใกล้กัน หรือ Trusted Friend ถ้าเมนูกดไม่ได้หรือหาเพื่อนไม่เจอ ให้เช็กว่าบัญชีทำ <strong>age check</strong> แล้ว</p>
+<p class="note">ยังไม่มีเพื่อนที่เข้าเงื่อนไข? ให้คนใกล้ตัวเล่นบนเครื่องคุณใน Studio ก็ได้ผลเหมือนกันสำหรับบทนี้</p>
+
+<h2>ดูเขาเล่น (ส่วนที่สำคัญที่สุด)</h2>
+<p>อย่าบอกวิธีเล่น อย่าช่วย แค่ดูแล้วจด:</p>
+<table>
+<tr><th>คำถาม</th><th>ถ้าคำตอบแย่ ลองแก้</th></tr>
+<tr><td>รู้ไหมว่าต้องไปทางไหน</td><td>ทำทางให้ชัด ใส่สีหรือลูกศร</td></tr>
+<tr><td>ตายซ้ำตรงไหนเกิน 5 ครั้ง</td><td>ลดระยะกระโดด หรือเพิ่ม checkpoint</td></tr>
+<tr><td>เลิกเล่นตอนไหน</td><td>ดูว่าจุดนั้นยาก น่าเบื่อ หรือบั๊ก</td></tr>
+</table>
+<p>เลือกแก้ <strong>ข้อเดียว</strong> ที่เจ็บที่สุด แล้ว publish ใหม่</p>
+
+<h2>ยังไม่ต้องเปิดสาธารณะ</h2>
+<p>การเปิดให้คนทั่วไปเล่นต้องตอบแบบสอบถามเรื่องเนื้อหา และเกณฑ์ต่างกันตามกลุ่มอายุ การให้ผู้เล่นอายุต่ำกว่า 16 เข้าถึงได้มีเงื่อนไขเพิ่ม รวมถึง 2-Step Verification และ Plus/Premium หรือค่าธรรมเนียม อ่าน <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a> แล้วเช็กหน้าทางการอีกครั้งก่อนตัดสินใจ</p>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/production/publishing/publish-games-and-places">Publish games and places</a> · <a href="https://create.roblox.com/docs/production/publishing/kids-and-select">Kids and Select</a> (ข้อมูล ณ 16 ธ.ค. 2026 เมนูและกฎเปลี่ยนบ่อย)</cite>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="2">
+<p>เกมที่เพิ่ง publish ครั้งแรก ใครเล่นได้</p>
+<button>ทุกคน</button><button>เพื่อนทุกคน</button><button>เจ้าของและคนที่ได้รับสิทธิ์</button>
+<p class="why">เป็นส่วนตัวจนกว่าจะเชิญหรือเปิดสาธารณะ</p>
+</div>
+<div class="quiz" data-answer="0">
+<p>แก้บั๊กใน Studio แล้ว ผู้ทดสอบยังเจอบั๊กเดิม น่าจะลืมอะไร</p>
+<button>Publish อีกครั้ง</button><button>กด F5</button><button>เปลี่ยนชื่อเกม</button>
+<p class="why">การแก้ใน Studio ยังไม่ขึ้น cloud จนกว่าจะ publish</p>
+</div>
+
+<div class="box">กลับมาบอก Claude ว่าคนเล่นติดตรงไหน จะช่วยกันแก้ด่าน บทถัดไปคือการบันทึกความคืบหน้าด้วย DataStore</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
