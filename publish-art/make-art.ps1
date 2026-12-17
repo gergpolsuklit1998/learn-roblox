@@ -123,4 +123,23 @@ $g.ResetTransform()
 Title $g $PassLabel 256 420 84 300 "Impact" 8
 $bmp.Save((Join-Path $outDir "gamepass-speed-512x512.png"), [System.Drawing.Imaging.ImageFormat]::Png)
 
+# developer product icon "Skip Stage" 512x512 (important content stays inside the circle)
+$bmp, $g = NewImage 512 512
+$bg = New-Object System.Drawing.Drawing2D.LinearGradientBrush (P 0 0 512 512), (P 0 1 512 512), (C 40 90 120), (C 255 100 20)
+$g.FillRectangle($bg, 0, 0, 512, 512)
+Glow $g 256 230 190 190 (C 255 200 60 200) (C 255 120 20 0)
+$chev = New-Object System.Drawing.SolidBrush (C 255 240 90)
+$chevEdge = New-Object System.Drawing.Pen (C 120 40 10), 8
+$chevEdge.LineJoin = 'Round'
+foreach ($ox in @(-70, 40)) {
+	$cp = [System.Drawing.PointF[]]@(
+		(New-Object System.Drawing.PointF (170 + $ox), 100), (New-Object System.Drawing.PointF (250 + $ox), 100),
+		(New-Object System.Drawing.PointF (340 + $ox), 215), (New-Object System.Drawing.PointF (250 + $ox), 330),
+		(New-Object System.Drawing.PointF (170 + $ox), 330), (New-Object System.Drawing.PointF (260 + $ox), 215))
+	$g.FillPolygon($chev, $cp)
+	$g.DrawPolygon($chevEdge, $cp)
+}
+Title $g "SKIP" 256 420 84 300 "Impact" 8
+$bmp.Save((Join-Path $outDir "product-skip-stage-512x512.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+
 Write-Host "Done:"; Get-ChildItem $outDir -Filter *.png | ForEach-Object { "$($_.Name)  $($_.Length) bytes" }
