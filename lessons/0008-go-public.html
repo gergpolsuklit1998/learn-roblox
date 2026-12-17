@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8: เตรียมเปิดให้คนทั่วไปเล่น</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 8 · ประมาณ 30 นาที · <a href="0007-timer-ui.html">บทที่ 7</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>เตรียมเปิดให้คนทั่วไปเล่น และอ่านตัวเลข</h1>
+<p>จบบทนี้เกมจะมี <strong>หน้าตาที่ทำให้คนกดเข้าเล่น</strong> คุณรู้ว่าเงื่อนไขเปิดสาธารณะของบัญชีคุณคืออะไร และรู้ว่าตัวเลขไหนต้องดูหลังเปิด</p>
+
+<h2>โมเดลในหัว</h2>
+<p>คนแปลกหน้าตัดสินใจเข้าเกมจาก <strong>icon, thumbnail และชื่อ</strong> ก่อนเห็นเกมจริง ถ้าหน้าตาไม่ดึงดูด เกมดีแค่ไหนก็ไม่มีใครได้เล่น</p>
+
+<h2>ส่วนที่ 1: ทำหน้าตาเกม</h2>
+<table>
+<tr><th>อะไร</th><th>ข้อกำหนด</th><th>อัปโหลดที่</th></tr>
+<tr><td>Icon</td><td>สี่เหลี่ยมจัตุรัส อย่างน้อย 512×512</td><td>File › Publish หรือ Creator Dashboard › เกม › Configurations › Places › start place › Icon</td></tr>
+<tr><td>Thumbnail</td><td>ได้ถึง 10 ภาพ สัดส่วน 16:9 ขนาดที่แนะนำ 1920×1080 (.jpg .png .bmp ฯลฯ)</td><td>Creator Dashboard › เกม › Configurations › Places › Thumbnails</td></tr>
+</table>
+<p>ภาพหน้าจอจริงจากเกมใน Studio ก็ใช้เป็น thumbnail ได้ เลือกมุมที่เห็นลาวา checkpoint และเส้นชัยพร้อมกัน</p>
+<ul>
+<li><strong>ชื่อ:</strong> สั้น บอกได้ทันทีว่าเล่นอะไร เช่น <code>Lava Run</code></li>
+<li><strong>คำอธิบาย:</strong> 2–3 บรรทัด บอกวิธีเล่นและเป้าหมาย (เก็บเหรียญ ผ่าน checkpoint ทำเวลาให้ดีที่สุด)</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/production/publishing/experience-icons">Icons</a> · <a href="https://create.roblox.com/docs/production/publishing/thumbnails">Thumbnails</a></cite>
+
+<h2>ส่วนที่ 2: เช็กว่าบัญชีคุณเปิดสาธารณะได้ไหม</h2>
+<p>ตามข้อมูล ณ 17 ธ.ค. 2026 (เปลี่ยนบ่อย เช็กหน้าทางการก่อนทำจริง):</p>
+<table>
+<tr><th>กลุ่มผู้เล่น</th><th>สิ่งที่ต้องมี</th></tr>
+<tr><td>อายุ 16+</td><td>บัญชีสถานะปกติและอายุอย่างน้อย 2 วัน ผ่าน age check (ประเมินอายุจากใบหน้าหรือบัตรประจำตัว) และตอบคำถามแรกของแบบสอบถามเนื้อหา</td></tr>
+<tr><td>ทุกวัย (Kids / Select)</td><td>ผ่านการยืนยันตัวตน เปิด 2-Step Verification มี Plus/Premium 2 เดือนติดหรือจ่ายค่าธรรมเนียมที่คืนได้ และผ่านการประเมิน</td></tr>
+</table>
+<p>ข้อจำกัดอื่น: เปิดเกมใหม่ได้ไม่เกิน 5 เกมต่อวัน</p>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/production/publishing/publish-games-and-places">Publish games and places</a></cite>
+
+<div class="box"><strong>เรื่อง pass ที่สร้างไม่ได้:</strong> เอกสารเรื่อง pass ไม่ได้ระบุว่าต้องผ่าน age check แต่ถ้าบัญชียังไม่ผ่าน อาจเป็นสาเหตุหนึ่งที่ควรตัดออกก่อน ลองทำ age check แล้วสร้าง pass ใหม่</div>
+
+<h2>ส่วนที่ 3: เปิดสาธารณะ (คุณเป็นคนกดเอง)</h2>
+<p>ผมไม่ได้กดให้ เพราะการเปิดให้คนแปลกหน้าเข้าเล่นเป็นการตัดสินใจของคุณ</p>
+<ol>
+<li>เช็กเกมอีกรอบตามรายการในบทที่ 4 และเล่นจบรอบในแอปจริงหนึ่งครั้ง</li>
+<li>ใน Studio กด <strong>File</strong> › <strong>Publish</strong> แล้วกด <strong>Continue</strong></li>
+<li>ตอบแบบสอบถามเนื้อหา (คำถามแรกถามเรื่องเนื้อหาจำกัดอายุ ตอบตามจริง)</li>
+<li>กด <strong>Publish</strong></li>
+<li>ที่ Creator Dashboard ไปที่ <strong>Publish settings</strong> › <strong>Manage Audience</strong> › <strong>Manage access</strong> แท็บ <strong>Public</strong> ปิด <strong>Friends</strong> ถ้าอยากให้ทุกคนเข้าได้ แล้วกด <strong>Save Changes</strong></li>
+</ol>
+<p class="note">ถ้าไม่พร้อม ปล่อยเป็นส่วนตัวต่อไปได้ ไม่มีอะไรเสียหาย</p>
+
+<h2>ส่วนที่ 4: ตัวเลขที่ควรดู</h2>
+<p>เปิดที่ <strong>Creator Dashboard</strong> › <strong>Analytics</strong> หรือเลือกเกมแล้วดูเมนู Analytics ด้านซ้าย</p>
+<table>
+<tr><th>ตัวเลข</th><th>บอกอะไร</th><th>ถ้าต่ำ</th></tr>
+<tr><td>Daily Active Users (DAU)</td><td>มีคนเล่นกี่คนต่อวัน</td><td>หน้าตาเกม (icon, ชื่อ) หรือยังไม่มีใครรู้จัก</td></tr>
+<tr><td>Session Time</td><td>เล่นนานแค่ไหนต่อรอบ</td><td>ต้นเกมน่าเบื่อหรืองง</td></tr>
+<tr><td>Day 1 Retention (D1)</td><td>กี่คนกลับมาเล่นวันถัดไป</td><td>ไม่มีเหตุผลให้กลับมา ลองเพิ่มสถิติ รางวัล หรือด่านใหม่</td></tr>
+</table>
+<p>แดชบอร์ดบางส่วนต้องมีผู้เล่นมากกว่า 10 DAU และ 10 ชั่วโมงเล่นต่อเนื่อง 7 วัน และต้องยืนยันอีเมลกับเปิด 2-Step Verification ก่อน ช่วงแรกตัวเลขอาจว่างเปล่า ซึ่งเป็นเรื่องปกติ</p>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/production/analytics">Analytics</a></cite>
+
+<h2>ความคาดหวัง</h2>
+<p>เกมใหม่ไม่ได้มีคนเล่นเอง ช่วงแรกอาจมี 0–5 คนต่อวัน ซึ่งคือคนที่คุณชวนเอง ปรับเกมจากสิ่งที่เห็นในตัวเลขและคำบอกเล่าของคนเล่น แล้วเปิดตัวอัปเดตใหม่ทีละอย่าง</p>
+
+<h2>ท้าทาย</h2>
+<p>เขียนคำอธิบายเกม 2–3 บรรทัด แล้วให้เพื่อนอ่านโดยไม่เห็นเกม ถามว่า <strong>เขาเข้าใจไหมว่าต้องทำอะไร</strong> ถ้าไม่ ปรับจนเข้าใจ</p>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="0">
+<p>ตัวเลขไหนบอกว่าผู้เล่นอยากกลับมาเล่นอีก</p>
+<button>Day 1 Retention</button><button>จำนวนเหรียญ</button><button>ขนาด icon</button>
+<p class="why">D1 คือสัดส่วนคนที่กลับมาเล่นวันถัดไป</p>
+</div>
+<div class="quiz" data-answer="2">
+<p>ใครควรเป็นคนกดเปิดเกมให้สาธารณะ</p>
+<button>Claude</button><button>ระบบทำเอง</button><button>เจ้าของเกม</button>
+<p class="why">เป็นการตัดสินใจและความรับผิดชอบของเจ้าของ</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งภาพหน้าจอหน้าตั้งค่ามาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
