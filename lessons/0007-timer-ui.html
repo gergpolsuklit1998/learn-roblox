@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 7: ตัวจับเวลาบนหน้าจอ</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 7 · ประมาณ 30 นาที · <a href="0006-game-pass.html">บทที่ 6</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>ตัวจับเวลา: ให้ผู้เล่นอยากเล่นอีกรอบ</h1>
+<p>จบบทนี้หน้าจอจะมี <strong>เวลาวิ่งรอบนี้</strong> และ <strong>เวลาที่ดีที่สุด</strong> ผู้เล่นมีเป้าหมายใหม่คือทำลายสถิติตัวเอง เป็นเหตุผลให้เล่นซ้ำ</p>
+
+<h2>โมเดลในหัว</h2>
+<p>สองบทที่แล้วโค้ดทั้งหมดรันบน <strong>server</strong> แต่ UI ต้องรันบน <strong>client</strong> (เครื่องผู้เล่น) ด้วย <code>LocalScript</code> สองฝั่งคุยกันผ่าน <strong>attribute</strong>: server ตั้งค่าบน <code>Player</code> ด้วย <code>SetAttribute</code> แล้ว client อ่านด้วย <code>GetAttribute</code> เป็นทางเดียว server → client ซึ่งปลอดภัย เพราะ client แก้ค่าที่ server ใช้จริงไม่ได้</p>
+
+<h2>ส่วนที่ 1: Script จับเวลาฝั่ง server</h2>
+<p>สร้าง Script ชื่อ <code>RunTimer</code> ใน ServerScriptService</p>
+<pre><code>local Players = game:GetService("Players")
+
+Players.PlayerAdded:Connect(function(player)
+	player:SetAttribute("RunStart", workspace:GetServerTimeNow())
+
+	player.CharacterAdded:Connect(function()
+		local stage = player:WaitForChild("leaderstats"):WaitForChild("Stage")
+		if stage.Value == 0 then
+			player:SetAttribute("RunStart", workspace:GetServerTimeNow())
+		end
+	end)
+end)</code></pre>
+<p>เกิดใหม่ตอน <code>Stage</code> เป็น 0 ถือเป็นรอบใหม่ แต่ตายกลางด่านแล้วเกิดที่ checkpoint เวลายังเดินต่อ</p>
+
+<h2>ส่วนที่ 2: บันทึกเวลาตอนถึงเส้นชัย</h2>
+<p>เปิด Script <code>Checkpoints</code> หา <code>finish.Touched</code> เพิ่มโค้ดนี้ <strong>ต่อจากบรรทัด</strong> <code>if stage.Value ~= #checkpoints:GetChildren() then return end</code> และ <strong>ก่อน</strong> <code>stage.Value = 0</code></p>
+<pre><code>	local runTime = workspace:GetServerTimeNow() - player:GetAttribute("RunStart")
+	local best = player:GetAttribute("BestTime")
+	if not best or runTime &lt; best then
+		player:SetAttribute("BestTime", runTime)
+	end</code></pre>
+
+<h2>ส่วนที่ 3: UI</h2>
+<ol>
+<li>ใน Explorer ชี้ที่ <strong>StarterGui</strong> กด <strong>+</strong> เลือก <strong>ScreenGui</strong></li>
+<li>ชี้ที่ ScreenGui กด <strong>+</strong> เลือก <strong>TextLabel</strong> ใน Properties ตั้ง <code>Size</code> เป็น <code>{0, 260},{0, 40}</code> และ <code>TextSize</code> เป็น 24</li>
+<li>ชี้ที่ TextLabel กด <strong>+</strong> เลือก <strong>LocalScript</strong> แล้วพิมพ์:</li>
+</ol>
+<pre><code>local player = game:GetService("Players").LocalPlayer
+local label = script.Parent
+
+while true do
+	local start = player:GetAttribute("RunStart")
+	if start then
+		local text = string.format("Time %.1f", workspace:GetServerTimeNow() - start)
+		local best = player:GetAttribute("BestTime")
+		if best then
+			text = text .. string.format("  Best %.1f", best)
+		end
+		label.Text = text
+	end
+	task.wait(0.1)
+end</code></pre>
+
+<h2>โค้ดทำอะไร</h2>
+<ul>
+<li><code>GetServerTimeNow()</code> ให้เวลาของ server ทั้งสองฝั่งอ่านแล้วตรงกัน หน่วยเป็นวินาที</li>
+<li><code>LocalPlayer</code> มีแค่ใน LocalScript คือผู้เล่นของเครื่องนี้คนเดียว</li>
+<li><code>%.1f</code> แสดงทศนิยม 1 ตำแหน่ง</li>
+<li><code>..</code> ต่อ string</li>
+<li>เวลานับบน client เป็นแค่การแสดงผล ตัวเลขที่เก็บเป็นสถิติมาจาก server</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/scripting/attributes">Attributes</a> · <a href="https://create.roblox.com/docs/scripting/locations">Script locations</a> · <a href="https://create.roblox.com/docs/reference/engine/classes/Workspace">Workspace reference</a></cite>
+<p class="note">ข้อมูลที่ผมยังไม่ได้ยืนยันจากเอกสาร: หน่วยของ <code>GetServerTimeNow</code> และการใช้บน client ถ้าเลขเวลาดูผิดปกติ (เช่นเดินเร็วหรือช้า) ให้บอก</p>
+
+<div class="box"><strong>ไม่ขึ้น?</strong> เช็ก Output, LocalScript ต้องเป็นลูกของ TextLabel ใน StarterGui, ชื่อ attribute สะกดตรงกันทั้งสองฝั่ง (<code>RunStart</code>, <code>BestTime</code>) และมองหา label ที่มุมซ้ายบนของหน้าจอ</div>
+
+<h2>ท้าทาย: บันทึกสถิติ</h2>
+<p>ทำให้ <code>BestTime</code> ไม่หายเมื่อออกเกม ใช้ <code>SaveData</code> จากบทที่ 5</p>
+<details><summary>ดูเฉลยหลังจากลองแล้ว</summary>
+<p>ใน <code>save</code> เพิ่มบรรทัดในตาราง <code>data</code>:</p>
+<pre><code>BestTime = player:GetAttribute("BestTime"),</code></pre>
+<p>ใน <code>PlayerAdded</code> ภายใต้ <code>if data then</code>:</p>
+<pre><code>if data.BestTime then
+	player:SetAttribute("BestTime", data.BestTime)
+end</code></pre>
+</details>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="1">
+<p>UI ของผู้เล่นควรควบคุมด้วยอะไร</p>
+<button>Script ใน ServerScriptService</button><button>LocalScript</button><button>ModuleScript ใน Workspace</button>
+<p class="why">UI อยู่บนเครื่องผู้เล่น จึงใช้ LocalScript</p>
+</div>
+<div class="quiz" data-answer="0">
+<p>ทำไมให้ server เป็นคนคำนวณสถิติ</p>
+<button>เพราะ client แก้ค่าได้ ไม่น่าเชื่อถือ</button><button>เพราะ client ไม่มีนาฬิกา</button><button>เพราะ server เร็วกว่า</button>
+<p class="why">ค่าที่ผู้เล่นแก้ได้ ห้ามใช้เป็นตัวตัดสินสถิติจริง</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งข้อความ error จาก Output มาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
