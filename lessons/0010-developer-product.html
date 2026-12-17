@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 10: Developer Product (ข้ามด่านด้วย Robux)</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 10 · ประมาณ 30 นาที · <a href="0009-sweeping-lava.html">บทที่ 9</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>Developer Product: ข้ามด่านด้วย Robux</h1>
+<p>จบบทนี้เกมจะมีปุ่ม <strong>Skip Stage</strong> ที่ผู้เล่นซื้อซ้ำได้หลายครั้ง คุณจะรู้ว่าสินค้าแบบซื้อซ้ำต่างจาก game pass ยังไง และรู้วิธีเขียนโค้ดรับเงินให้ <strong>ไม่แจกของซ้ำ</strong> แม้ระบบเรียกซ้ำ</p>
+
+<h2>โมเดลในหัว</h2>
+<table>
+<tr><th></th><th>Game Pass (บทที่ 6)</th><th>Developer Product</th></tr>
+<tr><td>ซื้อได้กี่ครั้ง</td><td>ครั้งเดียว ติดตัวถาวร</td><td>ซื้อซ้ำได้</td></tr>
+<tr><td>ตัวอย่าง</td><td>เร็วขึ้นถาวร</td><td>ข้ามด่าน, เหรียญเพิ่ม, ชุบชีวิต</td></tr>
+<tr><td>ใครจำว่าซื้อแล้ว</td><td>Roblox จำให้ (<code>GetPassOwnershipAsync</code>)</td><td><strong>คุณต้องจำเอง</strong> Roblox ไม่เก็บประวัติให้</td></tr>
+<tr><td>จุดรับของ</td><td>เช็กความเป็นเจ้าของ</td><td><code>ProcessReceipt</code> บน server</td></tr>
+</table>
+<p>กฎสำคัญจากเอกสาร: ห้ามใช้ <code>PromptProductPurchaseFinished</code> แจกของ เพราะการยิงของมันไม่ได้แปลว่าซื้อสำเร็จจริง ต้องแจกใน <code>ProcessReceipt</code> เท่านั้น และตั้งได้ <strong>สคริปต์เดียวบน server</strong> ต่อเกม</p>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/production/monetization/developer-products">Developer products</a> · <a href="https://create.roblox.com/docs/reference/engine/classes/MarketplaceService">MarketplaceService</a> (อ่านเมื่อ 17 ธ.ค. 2026)</cite>
+
+<h2>ส่วนที่ 1: สร้างสินค้า (ทำทีหลังได้)</h2>
+<ol>
+<li>ที่ Creator Dashboard (<code>create.roblox.com/dashboard/creations</code>) เลือกเกม › <strong>Monetization</strong> › <strong>Developer Products</strong> › <strong>Create developer product</strong></li>
+<li>ใส่ไอคอน ชื่อ (เช่น <code>Skip Stage</code>) คำอธิบาย หมวด และราคา (ขั้นต่ำ 1 Robux) แล้ว <strong>Save Changes</strong></li>
+<li>คัดลอก ID: ชี้ที่ภาพสินค้า กด <strong>⋯</strong> › <strong>Copy Asset ID</strong></li>
+</ol>
+<p>เอกสารบอกว่าเกมต้อง <strong>publish แล้ว</strong> ถึงสร้างสินค้าได้ และขนาดไอคอนไม่เกิน 512×512 (.jpg .png .bmp) ไอคอนที่เตรียมไว้ใน <code>publish-art/</code> ขนาดนี้ใช้ได้ ถ้าหน้า Create ขึ้น error เหมือนตอนสร้าง pass ให้ข้ามส่วนนี้ไปก่อน โค้ดและการทดสอบในส่วนที่ 2-4 ไม่ต้องมีสินค้าจริง</p>
+
+<h2>ส่วนที่ 2: Script ฝั่ง server</h2>
+<p>สร้าง Script ชื่อ <code>SkipStage</code> ใน ServerScriptService</p>
+<pre><code>local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+
+local PRODUCT_ID = 0 -- ใส่ Product ID ของคุณแทน 0
+local receipts = DataStoreService:GetDataStore("Receipts")
+local checkpoints = workspace:WaitForChild("Checkpoints")
+
+-- ให้ client อ่าน ID จากที่เดียว ไม่ต้องใส่ซ้ำสองที่
+workspace:SetAttribute("SkipProductId", PRODUCT_ID)
+
+local function skipStage(player)
+	local stats = player:FindFirstChild("leaderstats")
+	local stage = stats and stats:FindFirstChild("Stage")
+	if not stage then return false end
+
+	local nextCheckpoint = checkpoints:FindFirstChild(tostring(stage.Value + 1))
+	if not nextCheckpoint then return false end
+
+	stage.Value += 1
+	player.RespawnLocation = nextCheckpoint
+	if player.Character then
+		player.Character:PivotTo(nextCheckpoint.CFrame + Vector3.new(0, 4, 0))
+	end
+	return true
+end
+
+local function processReceipt(receiptInfo)
+	if receiptInfo.ProductId ~= PRODUCT_ID then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	if not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local ok, granted = pcall(function()
+		return receipts:UpdateAsync(tostring(receiptInfo.PurchaseId), function(alreadyGranted)
+			if alreadyGranted then return alreadyGranted end
+			if skipStage(player) then return true end
+			return nil
+		end)
+	end)
+
+	if ok and granted then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+MarketplaceService.ProcessReceipt = processReceipt</code></pre>
+<ul>
+<li><strong>บันทึก <code>PurchaseId</code> ใน DataStore:</strong> ทุกการซื้อมี <code>PurchaseId</code> ของตัวเอง ถ้าระบบเรียกซ้ำ (เช่น เกมหลุดกลางทาง) เราเห็นว่าเคยแจกแล้ว และตอบ <code>PurchaseGranted</code> โดยไม่แจกซ้ำ</li>
+<li><strong>ไม่แจกได้ ก็ตอบ <code>NotProcessedYet</code>:</strong> ผู้เล่นไม่อยู่ในเซิร์ฟเวอร์ DataStore ผิดพลาด หรือข้ามด่านไม่ได้ (ถึงด่านสุดท้ายแล้ว) ตามตัวอย่างในเอกสาร Roblox จะลองเรียกใหม่ภายหลัง</li>
+<li>โค้ดใน <code>UpdateAsync</code> ห้ามหยุดรอ (yield) ตามเอกสาร ฟังก์ชัน <code>skipStage</code> จึงมีแค่การตั้งค่ากับย้ายตัวละคร</li>
+<li><code>Stage</code> เพิ่มแล้ว Script <code>Checkpoints</code> เดิมไม่เพิ่มซ้ำ เพราะเทียบชื่อ checkpoint กับ <code>stage.Value + 1</code></li>
+</ul>
+
+<h2>ส่วนที่ 3: ปุ่มฝั่ง client</h2>
+<ol>
+<li>ที่ StarterGui กด <strong>+</strong> เลือก <strong>ScreenGui</strong> ตั้งชื่อ <code>SkipGui</code> และปิด <code>ResetOnSpawn</code></li>
+<li>ใน SkipGui กด <strong>+</strong> เลือก <strong>TextButton</strong> ตั้ง <code>Size</code> เป็น <code>{0, 160},{0, 44}</code> <code>Position</code> เป็น <code>{0, 16},{1, -60}</code> และ <code>Text</code> เป็น <code>Skip Stage</code></li>
+<li>ในปุ่มกด <strong>+</strong> เลือก <strong>LocalScript</strong> แล้วพิมพ์:</li>
+</ol>
+<pre><code>local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local player = Players.LocalPlayer
+local button = script.Parent
+local stage = player:WaitForChild("leaderstats"):WaitForChild("Stage")
+
+button.Activated:Connect(function()
+	local productId = workspace:GetAttribute("SkipProductId")
+	if not productId or productId == 0 then return end
+	if stage.Value >= #workspace.Checkpoints:GetChildren() then return end
+
+	MarketplaceService:PromptProductPurchase(player, productId)
+end)</code></pre>
+<p>client แค่ <strong>ขอ</strong> ให้เด้งหน้าต่างซื้อ ผู้เล่นแก้โค้ดฝั่งตัวเองได้ แต่ทำให้ของถูกแจกไม่ได้ เพราะการแจกอยู่ใน <code>ProcessReceipt</code> บน server ที่ Roblox เรียกเมื่อจ่ายเงินสำเร็จเท่านั้น</p>
+
+<h2>ส่วนที่ 4: ทดสอบโดยไม่ใช้ Robux</h2>
+<div class="box"><strong>เรื่องเงินจริง:</strong> เอกสารที่ผมอ่านไม่ได้บอกว่าการกดซื้อใน Studio หักเงินจริงหรือไม่ จึงอย่ากดปุ่มซื้อในหน้าต่างที่เด้งขึ้นมา ถ้ายังไม่พร้อมจ่าย 1 Robux ใช้วิธีด้านล่างแทน</div>
+<p>ต่อท้าย Script <code>SkipStage</code> ชั่วคราว (<strong>ลบก่อนปล่อยเกมจริง</strong>) เพื่อเรียก <code>processReceipt</code> ด้วยใบเสร็จปลอม:</p>
+<pre><code>if RunService:IsStudio() then
+	task.delay(10, function()
+		local player = Players:GetPlayers()[1]
+		if not player then return end
+
+		local fake = { PlayerId = player.UserId, ProductId = PRODUCT_ID, PurchaseId = "test-" .. os.time() }
+		local before = player.leaderstats.Stage.Value
+		print("ครั้งที่ 1:", processReceipt(fake), "Stage", before, "→", player.leaderstats.Stage.Value)
+		print("ครั้งที่ 2 (ใบเสร็จเดิม):", processReceipt(fake), "Stage", player.leaderstats.Stage.Value)
+	end)
+end</code></pre>
+<ol>
+<li>กด <strong>Play</strong> รอ 10 วินาที แล้วดู Output</li>
+<li>ครั้งที่ 1 ควรได้ <code>PurchaseGranted</code> และ Stage เพิ่ม 1 ตัวละครย้ายไป checkpoint ถัดไป</li>
+<li>ครั้งที่ 2 ควรได้ <code>PurchaseGranted</code> แต่ Stage <strong>ไม่เพิ่มอีก</strong> นี่คือการพิสูจน์ว่าไม่แจกซ้ำ</li>
+</ol>
+<p>การทดสอบนี้เขียนข้อมูลลง DataStore ชื่อ <code>Receipts</code> และเปลี่ยน <code>Stage</code> ของบัญชีคุณจริง (Studio ใช้ DataStore ชุดเดียวกับเกมจริง) ค่านี้บันทึกตอนออกจากเกม</p>
+
+<h2>เรื่องที่ต้องรู้ก่อนขายจริง</h2>
+<ul>
+<li>เอกสารที่อ่านไม่ได้ระบุว่าต้องผ่าน age check หรือยืนยันตัวตนก่อนสร้างสินค้าหรือไม่ และไม่ได้ระบุส่วนแบ่งที่ Roblox หัก ดูรายได้ที่คุณได้จริงในหน้ารายได้ของ Creator Dashboard</li>
+<li>ขายของที่ <strong>ไม่ทำให้เกมเสียสมดุล</strong> การข้ามด่านแลกกับคนที่ติดอยู่ ไม่ใช่ทางลัดไปชนะ คิดเรื่องนี้ก่อนตั้งราคา</li>
+<li>ถ้ารับเงินแล้วแจกไม่ได้ (เช่น <code>NotProcessedYet</code> ซ้ำ) ผู้เล่นจะเสียเงินฟรี ปุ่มฝั่ง client จึงซ่อนไม่ให้กดตอนถึงด่านสุดท้าย แต่เคสขอบอื่นยังมี ทดสอบให้ครบก่อนเปิดสาธารณะ</li>
+</ul>
+
+<h2>ท้าทาย</h2>
+<p>เปลี่ยน <code>skipStage</code> เป็นสินค้าที่สอง &ldquo;Coin Pack&rdquo; ที่เพิ่ม 10 เหรียญ (<code>leaderstats.Coins.Value += 10</code>) ข้อควรคิด: <code>ProcessReceipt</code> ตั้งได้สคริปต์เดียว คุณจะแยกสองสินค้าในฟังก์ชันเดียวกันยังไง (คำใบ้: ตารางที่ใช้ <code>ProductId</code> เป็นคีย์)</p>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="2">
+<p>ควรแจกของที่ซื้อด้วย Developer Product ที่ไหน</p>
+<button>ใน <code>PromptProductPurchaseFinished</code></button><button>ใน LocalScript หลังกดปุ่ม</button><button>ใน <code>ProcessReceipt</code> บน server</button>
+<p class="why">เอกสารบอกว่ายืนยันการซื้อผ่าน <code>ProcessReceipt</code> เท่านั้น และห้ามใช้ Finished แจกของ</p>
+</div>
+<div class="quiz" data-answer="1">
+<p>ทำไมต้องบันทึก <code>PurchaseId</code> ลง DataStore</p>
+<button>เพื่อให้ราคาถูกลง</button><button>เพื่อไม่แจกของซ้ำเมื่อระบบเรียก <code>ProcessReceipt</code> ซ้ำ</button><button>เพื่อให้ปุ่มโชว์เร็วขึ้น</button>
+<p class="why">ใบเสร็จเดิมอาจถูกส่งมาอีกครั้ง การจำ <code>PurchaseId</code> ทำให้แจกแค่ครั้งเดียว</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งภาพหน้าจอ Output หรือหน้าสร้างสินค้ามาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
