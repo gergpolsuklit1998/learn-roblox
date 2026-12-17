@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 9: ลาวากวาดและการออกแบบความยาก</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body><main>
+<div class="kicker">บทที่ 9 · ประมาณ 30 นาที · <a href="0008-go-public.html">บทที่ 8</a> · <a href="../reference/studio-cheatsheet.html">Cheat sheet</a> · <a href="../reference/roadmap.html">เส้นทางสู่รายได้</a></div>
+<h1>ลาวากวาด: TweenService และการออกแบบความยาก</h1>
+<p>จบบทนี้เกมจะมี <strong>ลาวาที่เคลื่อนที่ไปมาเอง</strong> ผู้เล่นต้องกระโดดข้ามหรือรอจังหวะ คุณจะรู้ว่า <code>TweenService</code> ทำงานยังไง และรู้วิธีเช็กว่าด่านยากแต่ยังข้ามได้</p>
+
+<h2>โมเดลในหัว</h2>
+<p><code>TweenService</code> รับ part หนึ่งชิ้น กับ <strong>ค่าปลายทาง</strong> เช่นตำแหน่งใหม่ แล้วเลื่อนค่าไปให้เองทีละเฟรม คุณไม่ต้องเขียนลูปขยับ part เอง เราจะให้ลาวาเลื่อนไป-กลับตลอด และใช้ Script <code>Lava</code> ที่มีอยู่เดิมฆ่าผู้เล่นที่แตะ เพราะ part ใหม่อยู่ในโฟลเดอร์ <code>Lavas</code> เหมือนกัน</p>
+
+<h2>ส่วนที่ 1: ทำแท่งลาวา</h2>
+<ol>
+<li>ใน Workspace ชี้ที่โฟลเดอร์ <code>Lavas</code> กด <strong>+</strong> เลือก <strong>Part</strong> ตั้งชื่อ <code>SweepLava1</code></li>
+<li>ใน Properties ตั้ง <code>Anchored</code> ติ๊ก, <code>Size</code> เป็น <code>3, 2, 8</code>, <code>Material</code> เป็น Neon, <code>Color</code> เป็นสีเหลืองทอง (ให้ต่างจากลาวาพื้นสีส้ม ผู้เล่นจะเห็นว่าอันนี้เคลื่อนที่)</li>
+<li>วางให้แท่งอยู่ <strong>เหนือแผ่นหิน</strong> ราว 1 stud ในแนวที่ตัวละครจะยืนหรือเดินผ่าน เช่นทับแถวแผ่นที่ <code>Position.Y</code> ประมาณ 2</li>
+<li>ใน Properties เลื่อนลงหา <strong>Attributes</strong> กด <strong>Add Attribute</strong> เพิ่มสี่ค่านี้ (ชนิด Number): <code>ToX</code> (ตำแหน่ง X ปลายทาง), <code>Seconds</code> (เวลาเลื่อนไปทางเดียว เช่น 3.2), <code>Delay</code> (หน่วงเริ่ม เช่น 0)</li>
+</ol>
+<p>แท่งเตี้ยเกินไปทำให้กระโดดข้ามไม่ได้ ตัวละครกระโดดสูงประมาณ 7.2 studs แท่งสูง 2 studs ที่ลอยเหนือแผ่น 1 stud ข้ามได้สบาย</p>
+
+<h2>ส่วนที่ 2: Script ที่เลื่อนแท่ง</h2>
+<p>สร้าง Script ชื่อ <code>MovingLava</code> ใน ServerScriptService</p>
+<pre><code>local TweenService = game:GetService("TweenService")
+
+for _, bar in workspace:WaitForChild("Lavas"):GetChildren() do
+	if bar.Name:sub(1, 9) == "SweepLava" then
+		local goal = { Position = Vector3.new(bar:GetAttribute("ToX"), bar.Position.Y, bar.Position.Z) }
+		local info = TweenInfo.new(bar:GetAttribute("Seconds"), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+		task.delay(bar:GetAttribute("Delay"), function()
+			TweenService:Create(bar, info, goal):Play()
+		end)
+	end
+end</code></pre>
+<ul>
+<li><code>bar.Name:sub(1, 9) == "SweepLava"</code> เลือกทุก part ที่ชื่อขึ้นต้นด้วย SweepLava จะทำแท่งที่สอง สาม ก็แค่ตั้งชื่อ <code>SweepLava2</code>, <code>SweepLava3</code> โดยไม่ต้องแก้โค้ด</li>
+<li><code>goal</code> คือค่าปลายทาง Y กับ Z คงเดิม เลื่อนเฉพาะ X</li>
+<li><code>TweenInfo.new(เวลา, รูปแบบการเร่ง, ทิศทาง, จำนวนรอบ, ย้อนกลับไหม)</code> ตรงนี้ <code>-1</code> คือวนไม่จบ และ <code>true</code> คือเลื่อนไปแล้วเลื่อนกลับ <code>Sine InOut</code> ทำให้แท่งช้าตรงปลายและเร็วตรงกลาง</li>
+<li><code>task.delay</code> หน่วงเวลาเริ่ม เอาไว้ให้แท่งสองตัวไม่ขยับพร้อมกัน ผู้เล่นจะจับจังหวะได้ยากขึ้น</li>
+</ul>
+<cite>ที่มา: <a href="https://create.roblox.com/docs/reference/engine/classes/TweenService">TweenService</a> · <a href="https://create.roblox.com/docs/reference/engine/datatypes/TweenInfo">TweenInfo</a></cite>
+
+<h2>ส่วนที่ 3: ทดสอบ</h2>
+<ol>
+<li>กด <strong>Play</strong> ดูว่าแท่งเลื่อนไป-กลับ ถ้าแท่งนิ่ง เช็กว่าตั้ง Attribute ครบและชื่อขึ้นต้นด้วย <code>SweepLava</code> ถูกตัว</li>
+<li>ยืนบนแผ่นแล้วรอให้แท่งมาหา ควรตายทันที (ลาวาเดิมฆ่าผู้เล่นที่แตะ) แล้วกลับที่ checkpoint</li>
+<li>ลองกระโดดข้ามแท่งตอนมันเข้าใกล้ ต้องข้ามได้</li>
+</ol>
+
+<h2>ส่วนที่ 4: เช็กว่าด่านยังข้ามได้</h2>
+<p>ด่านที่ยากเกินข้ามไม่ได้ทำให้ผู้เล่นเลิกเล่น ใช้ตัวเลขเหล่านี้เป็นขอบเขต (ความเร็วปกติ 16, <code>JumpHeight</code> 7.2, แรงโน้มถ่วง 196.2):</p>
+<table>
+<tr><th>ค่า</th><th>ตัวเลข</th><th>ที่มา</th></tr>
+<tr><td>เวลาลอยกลางอากาศ</td><td>ประมาณ 0.54 วินาที</td><td>คำนวณจากความสูงกระโดดกับแรงโน้มถ่วง</td></tr>
+<tr><td>ระยะกระโดดไกลสุด ความเร็ว 16</td><td>ประมาณ 8.7 studs</td><td>0.54 × 16</td></tr>
+<tr><td>ช่องว่างที่แนะนำระหว่างแผ่น</td><td>ไม่เกิน 6.5 studs</td><td>เผื่อระยะให้พลาดได้นิดหน่อย</td></tr>
+<tr><td>ความต่างความสูงที่กระโดดขึ้นได้</td><td>ไม่เกิน 3 studs ต่อก้าว</td><td>กฎที่ใช้ในเกมนี้ ปลอดภัยกว่าขีดสูงสุด 7.2</td></tr>
+</table>
+<p>ตัวเลขเหล่านี้ใช้ได้กับเกมนี้ที่ตั้งค่าตามค่าเริ่มต้น ถ้าคุณเปลี่ยนความเร็วหรือแรงกระโดด ต้องคำนวณใหม่ และ <strong>ช่องว่างที่ข้ามได้เฉพาะตอนมี Boost</strong> (เช่น 10 studs) ต้องมีทางให้ผู้เล่นได้ Boost ก่อนเสมอ</p>
+<p>สคริปต์เช็กช่องว่างทุกคู่แผ่นก่อนปล่อยเกมเป็นการ &ldquo;สร้างเครื่องมือเอง&rdquo; ที่คุ้มค่า ขอให้ Claude เขียนให้ได้ และขอให้ให้ตัวละครบอทเดินทดสอบจริงหนึ่งรอบ</p>
+
+<h2>ท้าทาย</h2>
+<p>เพิ่มแท่งที่สอง <code>SweepLava2</code> ในแถวถัดไป ตั้ง <code>Delay</code> เป็นครึ่งหนึ่งของ <code>Seconds</code> แล้วลองเล่น ถามตัวเองว่า <strong>จังหวะนี้ยุติธรรมไหม</strong> ผู้เล่นต้องมีเวลารอที่ปลอดภัยพอให้ข้ามได้ ถ้ายากเกินไป เพิ่ม <code>Seconds</code></p>
+
+<h2>ทบทวน (ตอบจากความจำ)</h2>
+<div class="quiz" data-answer="1">
+<p>ทำไมแท่งลาวาต้องวางในโฟลเดอร์ <code>Lavas</code></p>
+<button>เพื่อให้ TweenService เห็น</button><button>เพื่อให้ Script <code>Lava</code> เดิมฆ่าผู้เล่นที่แตะโดยไม่ต้องแก้โค้ด</button><button>เพื่อให้แท่งเรืองแสง</button>
+<p class="why">Script <code>Lava</code> วนทุกลูกของโฟลเดอร์นี้ตอนเริ่มเกมและผูก Touched ให้ทุกชิ้น</p>
+</div>
+<div class="quiz" data-answer="0">
+<p>ช่องว่างระหว่างแผ่น 10 studs ผู้เล่นความเร็ว 16 ข้ามได้ไหม</p>
+<button>ข้ามไม่ได้ ระยะกระโดดไกลสุดประมาณ 8.7</button><button>ข้ามได้เสมอ</button><button>ขึ้นกับสีของแผ่น</button>
+<p class="why">ต้องเพิ่มความเร็ว เช่นด้วย Boost หรือลดช่องว่าง</p>
+</div>
+
+<div class="box">มีตรงไหนงง ถาม Claude ได้เลย ส่งภาพหน้าจอ Explorer กับ Properties ของแท่งลาวามาด้วยยิ่งดี</div>
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
